@@ -26,6 +26,12 @@ type MergeTriggerResult = {
 const API_URL = process.env.PDF_MERGE_API_URL;
 
 async function apiPost(path: string, body: object) {
+  // ===================== DEBUGGING LOG =====================
+  console.log("--- [Amplify Debug] Verificando Variável de Ambiente ---");
+  console.log("Valor de PDF_MERGE_API_URL:", process.env.PDF_MERGE_API_URL);
+  console.log("--- Fim do Debug ---");
+  // =========================================================
+
   if (!API_URL) {
     throw new Error(
       "Configuration Error: The backend API URL is not set. Please ensure the PDF_MERGE_API_URL environment variable is configured."
@@ -73,13 +79,7 @@ async function apiPost(path: string, body: object) {
 export async function getUploadUrls(
   files: { name: string }[]
 ): Promise<PresignedUploadDetails[]> {
-  // *** A CORREÇÃO DEFINITIVA ***
-  // O frontend passa uma lista de objetos. A API Python espera uma lista de strings.
-  // Esta Server Action é o "meio de campo" que faz a conversão.
-  // Esta linha extrai APENAS os nomes dos arquivos para enviar para a API.
   const fileNames = files.map(file => file.name);
-
-  // Enviamos o payload no formato que a API espera: { "fileNames": ["arquivo1.pdf", "arquivo2.pdf"] }
   const result = await apiPost("/upload", { fileNames });
   return result.uploads;
 }
