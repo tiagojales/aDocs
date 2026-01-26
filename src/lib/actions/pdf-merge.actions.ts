@@ -10,10 +10,9 @@
 
 type PresignedUploadDetails = {
   originalFileName: string;
-  key: string;
   post_details: {
     url: string;
-    fields: Record<string, string>;
+    fields: Record<string, string>; // Contains the S3 key
   };
 };
 
@@ -39,8 +38,6 @@ async function apiPost(path: string, body: object) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    // Ensure that requests are not cached. This forces a fresh call to the backend
-    // every time, which is essential for operations like generating unique presigned URLs.
     cache: "no-store",
   });
 
@@ -51,17 +48,16 @@ async function apiPost(path: string, body: object) {
       responseJson = JSON.parse(responseText);
     }
   } catch (e) {
-    // If JSON parsing fails on a non-OK response, we'll handle it below.
-    // This just prevents a crash if the error response itself isn't valid JSON.
+    // JSON parsing might fail on non-OK responses, handled below.
   }
-  
+
   if (!response.ok) {
     const errorMessage = responseJson?.error || responseText || response.statusText;
     throw new Error(`Backend API Error: ${errorMessage}`);
   }
 
   if (!responseJson) {
-      throw new Error("API Error: The backend returned a successful status code but the response body was empty or not valid JSON.");
+    throw new Error("API Error: The backend returned a successful status code but the response body was empty or not valid JSON.");
   }
 
   return responseJson;
@@ -71,15 +67,18 @@ async function apiPost(path: string, body: object) {
 
 /**
  * Requests presigned URLs from the backend for a list of files.
- * @param fileMetadatas An array of objects, each containing file metadata like name and type.
- * @returns A promise that resolves to a list of upload targets, including the presigned URL details and the final S3 object key.
+ * @param files An array of objects, each containing at least a 'name' property.
+ * @returns A promise that resolves to a list of upload targets.
  */
 export async function getUploadUrls(
-  fileMetadatas: { name: string; type: string }[]
+  files: { name: string }[]
 ): Promise<PresignedUploadDetails[]> {
-  // CORREÇÃO: Envia o corpo da requisição com a chave 'fileMetadatas',
-  // que é o formato esperado pelo backend atualizado.
-  const result = await apiPost("/upload", { fileMetadatas });
+  // *** A CORREÇÃO DEFINITIVA ***
+  // O backend espera uma lista de strings (nomes de arquivos), não uma lista de objetos.
+  // Esta linha garante que sempre enviaremos o formato correto para a API.
+  const fileNames = files.map(file => file.name);
+
+  const result = await apiPost("/upload", { fileNames });
   return result.uploads;
 }
 
