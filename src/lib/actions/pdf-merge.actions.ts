@@ -67,17 +67,19 @@ async function apiPost(path: string, body: object) {
 
 /**
  * Requests presigned URLs from the backend for a list of files.
- * @param files An array of objects, each containing at least a 'name' property.
+ * @param files An array of objects from the frontend, each containing at least a 'name' property.
  * @returns A promise that resolves to a list of upload targets.
  */
 export async function getUploadUrls(
   files: { name: string }[]
 ): Promise<PresignedUploadDetails[]> {
   // *** A CORREÇÃO DEFINITIVA ***
-  // O backend espera uma lista de strings (nomes de arquivos), não uma lista de objetos.
-  // Esta linha garante que sempre enviaremos o formato correto para a API.
+  // O frontend passa uma lista de objetos. A API Python espera uma lista de strings.
+  // Esta Server Action é o "meio de campo" que faz a conversão.
+  // Esta linha extrai APENAS os nomes dos arquivos para enviar para a API.
   const fileNames = files.map(file => file.name);
 
+  // Enviamos o payload no formato que a API espera: { "fileNames": ["arquivo1.pdf", "arquivo2.pdf"] }
   const result = await apiPost("/upload", { fileNames });
   return result.uploads;
 }
