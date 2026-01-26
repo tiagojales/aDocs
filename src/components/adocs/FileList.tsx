@@ -45,10 +45,6 @@ export function FileList({
 
   const handleDragEnter = (index: number) => {
     if (draggedIndex === null || draggedIndex === index) return;
-    
-    // Estratégia de "Live Sorting" (Ordenação em Tempo Real)
-    // Atualizamos a lista imediatamente durante o arrasto (onDragEnter) em vez de esperar
-    // pelo evento 'drop'. Isso fornece feedback visual imediato para o usuário.
     const reorderedFiles = Array.from(files);
     const [removed] = reorderedFiles.splice(draggedIndex, 1);
     reorderedFiles.splice(index, 0, removed);
@@ -91,8 +87,7 @@ export function FileList({
         description: "Por favor, aguarde o término do processo.",
       });
 
-      // Função auxiliar para realizar o upload de um único arquivo
-      const uploadSingleFile = (file: File): Promise<string> => {
+      const uploadPromises = files.map(file => {
         const target = uploadTargets.find(t => t.originalFileName === file.name);
         if (!target) {
             throw new Error(`Não foi encontrada uma URL de envio para ${file.name}.`);
@@ -127,36 +122,12 @@ export function FileList({
             };
 
             xhr.onerror = () => reject(new Error("Erro de rede durante o envio."));
+
             xhr.send(formData);
         });
-      };
+      });
 
-      // Decisão Técnica: Controle de Concorrência
-      // Em vez de Promise.all direto (que iniciaria todos os uploads de uma vez),
-      // implementamos um limite de concorrência (ex: 5). Isso protege contra gargalos 
-      // de rede e limites de conexão do navegador.
-      const CONCURRENCY_LIMIT = 5;
-      const uploadedKeysInOrder: string[] = new Array(files.length);
-      let currentIndex = 0;
-
-      const worker = async () => {
-        while (currentIndex < files.length) {
-          const index = currentIndex; // Captura o índice atual
-          currentIndex++; // Incrementa para o próximo worker
-          
-          const file = files[index];
-          const key = await uploadSingleFile(file);
-          uploadedKeysInOrder[index] = key; // Garante que a ordem original seja mantida
-        }
-      };
-
-      // Cria e inicia os workers simultâneos
-      const workers = Array(Math.min(CONCURRENCY_LIMIT, files.length))
-        .fill(null)
-        .map(() => worker());
-
-      // Aguarda todos os workers terminarem o trabalho da fila
-      await Promise.all(workers);
+      const uploadedKeysInOrder = await Promise.all(uploadPromises);
 
       setIsUploading(false);
       setIsMerging(true);
@@ -191,6 +162,7 @@ export function FileList({
        return `Enviando... ${Math.round(averageProgress)}%`;
     }
     if (isMerging) return "Juntando...";
+    const fileCount = files.length;
     return `Juntar`;
   }
 

@@ -8,18 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Download, ReplyAll, Loader2 } from "lucide-react";
 
-/**
- * @file This file defines the main page for the PDF merge functionality.
- *
- * @important
- * The `export const dynamic = "force-dynamic";` line is the critical fix.
- * It addresses the "Resource was not cached" error in production environments (like Vercel/Amplify).
- * This error occurs when Next.js attempts to statically cache a page that relies on
- * dynamic Server Actions. By forcing dynamic rendering, we ensure that the Server Actions
- * (`getUploadUrls`, `triggerPdfMerge`) are always available at runtime, resolving the issue.
- */
-
-export const dynamic = "force-dynamic";
+const MAX_TOTAL_SIZE_MB = 100;
+const MAX_TOTAL_SIZE_BYTES = MAX_TOTAL_SIZE_MB * 1024 * 1024;
 
 export default function MergePdfPage() {
   const [files, setFiles] = useState<File[]>([]);
@@ -28,8 +18,7 @@ export default function MergePdfPage() {
   const { toast } = useToast();
 
   const handleFilesSelected = (selectedFiles: File[]) => {
-    const MAX_TOTAL_SIZE_MB = 100;
-    const MAX_TOTAL_SIZE_BYTES = MAX_TOTAL_SIZE_MB * 1024 * 1024;
+
 
     const currentSize = files.reduce((sum, file) => sum + file.size, 0);
     let newFilesSize = 0;

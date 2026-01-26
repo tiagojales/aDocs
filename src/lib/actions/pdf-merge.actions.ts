@@ -79,8 +79,9 @@ async function apiPost(path: string, body: object) {
 export async function getUploadUrls(
   files: { name: string }[]
 ): Promise<PresignedUploadDetails[]> {
-  const fileNames = files.map(file => file.name);
-  const result = await apiPost("/upload", { fileNames });
+  // Call the API with the '/upload' path.
+  const result = await apiPost("/upload", { fileNames: files.map((f) => f.name) });
+  // The backend's response wraps the array in an 'uploads' key, which we extract here.
   return result.uploads;
 }
 
