@@ -8,6 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Download, ReplyAll, Loader2 } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 const MAX_TOTAL_SIZE_MB = 100;
 const MAX_TOTAL_SIZE_BYTES = MAX_TOTAL_SIZE_MB * 1024 * 1024;
 
