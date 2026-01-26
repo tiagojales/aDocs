@@ -8,6 +8,19 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Download, ReplyAll, Loader2 } from "lucide-react";
 
+/**
+ * @file This file defines the main page for the PDF merge functionality.
+ *
+ * @important
+ * The `export const dynamic = "force-dynamic";` line is the critical fix.
+ * It addresses the "Resource was not cached" error in production environments (like Vercel/Amplify).
+ * This error occurs when Next.js attempts to statically cache a page that relies on
+ * dynamic Server Actions. By forcing dynamic rendering, we ensure that the Server Actions
+ * (`getUploadUrls`, `triggerPdfMerge`) are always available at runtime, resolving the issue.
+ */
+
+export const dynamic = "force-dynamic";
+
 export default function MergePdfPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [mergedPdfUrl, setMergedPdfUrl] = useState<string | null>(null);
@@ -76,12 +89,13 @@ export default function MergePdfPage() {
       const blob = await response.blob();
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = "adocs-doc-combinado.pdf";
+      link.download = "adocs-my-merged-file.pdf";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(link.href);
     } catch (error) {
+      console.error("Download failed:", error);
       toast({
         title: "Falha no Download",
         description: "Não foi possível baixar o arquivo. Verifique sua conexão e tente novamente.",
@@ -97,7 +111,7 @@ export default function MergePdfPage() {
       {mergedPdfUrl ? (
         <Card className="p-6 sm:p-8 text-center">
           <h2 className="text-2xl font-bold mb-4">Seus PDFs foram combinados!</h2>
-          <p className="text-muted-foreground mb-6">Seu arquivo está pronto. Clique no botão abaixo para baixar seu arquivo.</p>
+          <p className="text-muted-foreground mb-6">Seu arquivo está pronto. Clique no botão para baixar seu PDF.</p>
           <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
             <Button onClick={() => handleDownload(mergedPdfUrl)} size="lg" disabled={isDownloading}>
               {isDownloading ? (
